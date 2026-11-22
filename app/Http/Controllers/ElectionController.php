@@ -486,7 +486,14 @@ class ElectionController extends Controller
             'types' => \App\Support\ElectionTypes::all(),
             'flags' => self::DISPLAY_FLAGS,
             'halls' => Halls::options(),
-            'programmes' => User::where('role', 'voter')->whereNotNull('Programs')->distinct()->orderBy('Programs')->limit(500)->pluck('Programs'),
+            // Every department/programme that actually exists in the voter records.
+            'programmes' => User::where('role', 'voter')
+                ->where(fn ($q) => $q->whereNull('type')->orWhere('type', '!=', 'staff'))
+                ->whereNotNull('Programs')
+                ->where('Programs', '!=', '')
+                ->distinct()
+                ->orderBy('Programs')
+                ->pluck('Programs'),
         ];
     }
 

@@ -149,7 +149,10 @@ class LoginController extends Controller
     {
         Auth::guard($guard)->login($user);
         $request->session()->regenerate();
-        $request->session()->put('user_id', $user->id);
+
+        // Do not copy the authenticated model's ID into a generic "user_id"
+        // session key. Candidate and ticket IDs are not users.id values, and
+        // the database session handler already records the web guard's user.
         $request->session()->save();
 
         DB::table('sessions')->where('id', $request->session()->getId())->update(['status' => 'active']);

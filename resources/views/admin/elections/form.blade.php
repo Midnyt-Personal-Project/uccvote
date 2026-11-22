@@ -82,9 +82,19 @@
                 </div>
             </div>
             <div data-scope-field="department" class="sm:col-span-2">
-                <label class="label-ucc" for="scope_department">Department / programme (as in student records)</label>
-                <input id="scope_department" name="scope_department" list="programmes" value="{{ old('scope_department', $scope === 'department' ? $settings->querystring : '') }}" class="input-ucc">
-                <datalist id="programmes">@foreach ($programmes as $p)<option value="{{ $p }}">@endforeach</datalist>
+                @php $selectedProgramme = old('scope_department', $scope === 'department' ? $settings->querystring : ''); @endphp
+                <label class="label-ucc" for="scope_department">Department / programme</label>
+                <select id="scope_department" name="scope_department" class="input-ucc">
+                    <option value="">Select from voter records</option>
+                    @foreach ($programmes as $p)
+                        <option value="{{ $p }}" @selected($selectedProgramme === $p)>{{ $p }}</option>
+                    @endforeach
+                    @if ($selectedProgramme !== '' && ! $programmes->contains($selectedProgramme))
+                        {{-- Keep a value from an older election that is no longer in the records. --}}
+                        <option value="{{ $selectedProgramme }}" selected>{{ $selectedProgramme }} (no longer in records)</option>
+                    @endif
+                </select>
+                <p class="mt-1 text-xs text-slate-500">Picked from the <code>Programs</code> field in the voter database, so the spelling always matches voter records.</p>
             </div>
             <div data-scope-field="staff_groups" class="sm:col-span-2">
                 <span class="label-ucc">Staff groups (permanent staff)</span>
