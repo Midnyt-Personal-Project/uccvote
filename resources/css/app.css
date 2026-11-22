@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* News-style crawl for "election closing soon" (two copies of the text, so -50% loops seamlessly). */
+@keyframes ucc-ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+.ticker-track {
+    animation: ucc-ticker 28s linear infinite;
+}
+.ticker-track:hover {
+    animation-play-state: paused;
+}
+/* Paid voting feature on the landing page */
+@keyframes ucc-float {
+    0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+    50% { transform: translateY(-12px) rotate(var(--tilt, 0deg)); }
+}
+@keyframes ucc-zoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.12); }
+}
+@keyframes ucc-photos {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+@keyframes ucc-pop {
+    0% { opacity: 0; transform: translateY(16px) scale(.96); }
+    100% { opacity: 1; transform: none; }
+}
+.anim-float { animation: ucc-float 6s ease-in-out infinite; }
+.anim-zoom { animation: ucc-zoom 14s ease-in-out infinite alternate; }
+.anim-photos { animation: ucc-photos 40s linear infinite; }
+.anim-photos:hover { animation-play-state: paused; }
+.anim-pop { animation: ucc-pop .7s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ticker-track, .anim-float, .anim-zoom, .anim-photos, .anim-pop { animation: none; }
+}
+
+/* University of Cape Coast e-Voting: shared brand pieces */
+@layer components {
+    .ucc-stripe {
+        @apply h-1.5 w-full;
+        background: linear-gradient(90deg, #F5B800 0 50%, #C8102E 50% 75%, #1E4FA3 75% 100%);
+    }
+
+    .btn-ucc {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ucc-navy px-5 py-2.5 font-semibold text-white shadow-sm transition
+               hover:bg-ucc-navy-dark focus:outline-none focus:ring-2 focus:ring-ucc-gold focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-ucc-gold {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ucc-gold px-5 py-2.5 font-semibold text-ucc-navy shadow-sm transition
+               hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-ucc-navy focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-ucc-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-ucc-navy px-5 py-2 font-semibold text-ucc-navy transition
+               hover:bg-ucc-navy hover:text-white focus:outline-none focus:ring-2 focus:ring-ucc-gold;
+    }
+
+    .btn-ucc-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ucc-red px-4 py-2 font-semibold text-white transition hover:brightness-110;
+    }
+
+    .card-ucc {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .input-ucc {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 placeholder-slate-400
+               focus:border-ucc-navy focus:outline-none focus:ring-2 focus:ring-ucc-gold/60;
+    }
+
+    .label-ucc {
+        @apply mb-1 block text-sm font-semibold text-slate-700;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+
+    .badge-live {
+        @apply badge bg-green-100 text-green-800;
+    }
+
+    .badge-scheduled {
+        @apply badge bg-ucc-gold-light text-ucc-navy;
+    }
+
+    .badge-closed {
+        @apply badge bg-slate-200 text-slate-700;
+    }
+
+    .live-dot {
+        @apply relative inline-flex h-2.5 w-2.5 rounded-full bg-green-500;
+    }
+
+    .live-dot::after {
+        content: '';
+        @apply absolute inset-0 animate-ping rounded-full bg-green-400;
+    }
+}
