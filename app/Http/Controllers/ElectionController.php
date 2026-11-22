@@ -146,8 +146,28 @@ class ElectionController extends Controller
             return back()->with('error', 'Add at least one candidate before opening this election.');
         }
 
-        $poll->update(['status' => $data['status']]);
-        $this->audit('Election status', "{$poll->title} set to {$data['status']}.");
+        $update = ['status' => $data['status']];
+        $note = '';
+
+        // "Open" must actually let voters in. If the saved end time has passed,
+        // extend it by the election's original length, starting now.
+        if ($data['status'] === 'active') {
+            $endsAt = $poll->endsAt();
+            if ($endsAt && $endsAt->isPast()) {
+                $startsAt = $poll->startsAt();
+                $minutes = ($startsAt && $startsAt->lt($endsAt))
+                    ? (int) $startsAt->diffInMinutes($endsAt)
+                    : 60;
+                $newEnd = now()->addMinutes(max($minutes, 15));
+
+                $update['end_date'] = $newEnd->toDateString();
+                $update['end_time'] = $newEnd->format('H:i');
+                $note = " End time extended to {$newEnd->format('j M Y, g:i a')}.";
+            }
+        }
+
+        $poll->update($update);
+        $this->audit('Election status', "{$poll->title} set to {$data['status']}.$note");
 
         try {
             broadcast(new pollStatus($poll->id, $data['status'], Auth::user()->role));

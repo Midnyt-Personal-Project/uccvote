@@ -192,7 +192,7 @@
             <span class="badge bg-green-100 text-green-800">New</span>
             <h2 class="mt-3 text-3xl font-extrabold text-ucc-navy">Vote on WhatsApp</h2>
             <p class="mt-2 text-slate-600">Prefer chat? Vote through our WhatsApp assistant with the same verified account.</p>
-            <a href="https://vote.oyalo.net" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-6 py-3 font-bold text-white hover:brightness-95">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-6 py-3 font-bold text-white hover:brightness-95">
                 <x-icon name="chat" class="h-5 w-5"/> Open WhatsApp voting
             </a>
         </div>

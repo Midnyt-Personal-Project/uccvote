@@ -26,16 +26,22 @@
 @else
     <div class="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         @foreach ($polls as $poll)
-            @php [$badge, $label] = $statusMeta[$poll->status] ?? ['badge-closed', $poll->status]; @endphp
+            @php
+                [$badge, $label] = $statusMeta[$poll->status] ?? ['badge-closed', $poll->status];
+                // A poll can be marked active but still be closed by its end time.
+                $ended = $poll->status === 'active' && ! $poll->isOpen();
+                if ($ended) { [$badge, $label] = ['badge-closed', 'Ended']; }
+            @endphp
             <article class="card-ucc flex flex-col overflow-hidden">
                 <a href="{{ route('elections.show', $poll) }}" class="relative block h-32 bg-ucc-navy">
                     @if ($poll->image)<img src="{{ asset('storage/'.$poll->image) }}" alt="" class="h-full w-full object-cover opacity-60" onerror="this.remove()">@endif
                     <span class="absolute left-3 top-3 rounded-full bg-ucc-gold px-3 py-1 text-xs font-bold text-ucc-navy">{{ $poll->poll_type }}</span>
-                    <span class="absolute right-3 top-3 {{ $badge }}">@if($poll->status === 'active')<span class="live-dot"></span>@endif {{ $label }}</span>
+                    <span class="absolute right-3 top-3 {{ $badge }}">@if($poll->status === 'active' && ! $ended)<span class="live-dot"></span>@endif {{ $label }}</span>
                 </a>
                 <div class="flex flex-1 flex-col p-5">
                     <a href="{{ route('elections.show', $poll) }}" class="text-lg font-bold text-ucc-navy hover:underline">{{ $poll->title }}</a>
                     <p class="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><x-icon name="clock" class="h-4 w-4"/>{{ optional($poll->startsAt())->format('j M Y, g:i a') }} – {{ optional($poll->endsAt())->format('j M, g:i a') }}</p>
+                    @if ($ended)<p class="mt-1 text-xs font-semibold text-ucc-red">End time has passed — voters cannot log in. Reopen to extend it.</p>@endif
                     <dl class="mt-4 grid grid-cols-2 gap-3 text-center">
                         <div class="rounded-xl bg-slate-100 p-3"><dt class="text-xs text-slate-500">Ballots cast</dt><dd class="text-2xl font-extrabold text-ucc-navy" data-turnout="{{ $poll->id }}">{{ number_format($turnout[$poll->id] ?? 0) }}</dd></div>
                         <div class="rounded-xl bg-slate-100 p-3"><dt class="text-xs text-slate-500">Candidates</dt><dd class="text-2xl font-extrabold text-ucc-navy">{{ $poll->candidates_count }}</dd></div>
@@ -44,6 +50,9 @@
                         <a href="{{ route('elections.show', $poll) }}" class="btn-ucc-outline flex-1 px-3 py-2 text-sm">Manage</a>
                         @if ($poll->status !== 'active')
                             <form method="POST" action="{{ route('elections.status', $poll) }}" class="flex-1" onsubmit="return confirm('Open voting for this election now?')">@csrf<input type="hidden" name="status" value="active"><button class="btn-ucc w-full px-3 py-2 text-sm"><x-icon name="play" class="h-4 w-4"/> Open</button></form>
+                        @elseif ($ended)
+                            <form method="POST" action="{{ route('elections.status', $poll) }}" class="flex-1" onsubmit="return confirm('Reopen voting and extend the end time?')">@csrf<input type="hidden" name="status" value="active"><button class="btn-ucc w-full px-3 py-2 text-sm"><x-icon name="play" class="h-4 w-4"/> Reopen</button></form>
+                            <form method="POST" action="{{ route('elections.status', $poll) }}" class="flex-1" onsubmit="return confirm('Close voting for this election?')">@csrf<input type="hidden" name="status" value="complete"><button class="btn-ucc-danger w-full px-3 py-2 text-sm"><x-icon name="stop" class="h-4 w-4"/> Close</button></form>
                         @else
                             <form method="POST" action="{{ route('elections.status', $poll) }}" class="flex-1" onsubmit="return confirm('Close voting for this election?')">@csrf<input type="hidden" name="status" value="complete"><button class="btn-ucc-danger w-full px-3 py-2 text-sm"><x-icon name="stop" class="h-4 w-4"/> Close</button></form>
                         @endif

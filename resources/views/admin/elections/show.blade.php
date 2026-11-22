@@ -16,7 +16,10 @@
         ['Voters can be found for this election', $eligible > 0],
     ];
     $ready = collect($checks)->every(fn ($c) => $c[1]);
-    $statusText = ['active' => 'Voting is open', 'inactive' => 'Not open yet', 'complete' => 'Voting closed'][$poll->status] ?? $poll->status;
+    $ended = $poll->status === 'active' && ! $poll->isOpen();
+    $statusText = $ended
+        ? 'Voting ended — end time passed'
+        : (['active' => 'Voting is open', 'inactive' => 'Not open yet', 'complete' => 'Voting closed'][$poll->status] ?? $poll->status);
     $archived = \App\Models\Election_coalition::find($poll->id);
 @endphp
 
@@ -129,12 +132,17 @@
             </div>
             <div class="space-y-3 p-5 text-sm">
                 <p class="flex items-center gap-2 text-slate-600"><x-icon name="clock" class="h-4 w-4"/>{{ optional($poll->startsAt())->format('D j M Y, g:i a') }}<br>→ {{ optional($poll->endsAt())->format('D j M Y, g:i a') }}</p>
+                @if ($ended)<p class="rounded-lg bg-red-50 p-2 text-xs font-semibold text-ucc-red">The end time has passed, so voters are locked out. Reopen to extend it, or edit the dates.</p>@endif
                 <p class="flex items-center gap-2 text-slate-600"><x-icon name="users" class="h-4 w-4"/>About {{ number_format($eligible) }} eligible voters ({{ optional($poll->pollSettings)->querystring }})</p>
                 <p class="flex items-center gap-2 text-slate-600"><x-icon name="check" class="h-4 w-4"/>{{ number_format($ballots) }} ballots cast</p>
 
                 <div class="grid gap-2 pt-2">
                     @if ($poll->status !== 'active')
                         <form method="POST" action="{{ route('elections.status', $poll) }}" onsubmit="return confirm('Open voting now?')">@csrf<input type="hidden" name="status" value="active"><button class="btn-ucc w-full" @disabled(! $ready)><x-icon name="play" class="h-4 w-4"/> Open voting now</button></form>
+                    @elseif ($ended)
+                        <form method="POST" action="{{ route('elections.status', $poll) }}" onsubmit="return confirm('Reopen voting and extend the end time?')">@csrf<input type="hidden" name="status" value="active"><button class="btn-ucc w-full"><x-icon name="play" class="h-4 w-4"/> Reopen voting</button></form>
+                        <form method="POST" action="{{ route('elections.status', $poll) }}">@csrf<input type="hidden" name="status" value="inactive"><button class="btn-ucc-outline w-full"><x-icon name="pause" class="h-4 w-4"/> Pause</button></form>
+                        <form method="POST" action="{{ route('elections.status', $poll) }}" onsubmit="return confirm('Close voting? Voters will no longer be able to vote.')">@csrf<input type="hidden" name="status" value="complete"><button class="btn-ucc-danger w-full"><x-icon name="stop" class="h-4 w-4"/> Close voting</button></form>
                     @else
                         <form method="POST" action="{{ route('elections.status', $poll) }}">@csrf<input type="hidden" name="status" value="inactive"><button class="btn-ucc-outline w-full"><x-icon name="pause" class="h-4 w-4"/> Pause</button></form>
                         <form method="POST" action="{{ route('elections.status', $poll) }}" onsubmit="return confirm('Close voting? Voters will no longer be able to vote.')">@csrf<input type="hidden" name="status" value="complete"><button class="btn-ucc-danger w-full"><x-icon name="stop" class="h-4 w-4"/> Close voting</button></form>
