@@ -267,7 +267,7 @@ class ElectionController extends Controller
             'biography' => $data['biography'] ?? null,
             'hall' => $data['hall'] ?? null,
             'cgpa' => (string) ($data['cgpa'] ?? '0'),
-            'ghana_card_id' => $data['ghana_card_id'] ?: 'N/A',
+            'ghana_card_id' => $data['ghana_card_id'] ?? 'N/A',
             'image_path' => $request->file('photo')->store('candidates', 'public'),
             'password' => bcrypt($password),
             'role' => 'candidate',
