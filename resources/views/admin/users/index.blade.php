@@ -99,10 +99,10 @@
     </div>
 </div>
 
-{{-- Create User Modal --}}
-<div id="createUserModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
-    <div class="card-ucc w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between gap-4 border-b border-slate-200 p-6">
+{{-- Create User Drawer --}}
+<div id="createUserModal" class="fixed inset-0 z-50 hidden bg-black/50">
+    <div class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl overflow-y-auto transform transition-transform duration-300 ease-out translate-x-full" id="drawerPanel">
+        <div class="sticky top-0 bg-white flex items-center justify-between gap-4 border-b border-slate-200 p-6">
             <h2 class="text-xl font-bold text-ucc-navy">Create user</h2>
             <button type="button" id="closeModalBtn" class="rounded-lg p-1.5 hover:bg-slate-100">
                 <x-icon name="x" class="h-6 w-6"/>
@@ -191,6 +191,7 @@
         </form>
     </div>
 </div>
+</div>
 
 @endsection
 
@@ -201,6 +202,7 @@
     }
 
     const modal = document.getElementById('createUserModal');
+    const drawer = document.getElementById('drawerPanel');
     const openBtn = document.getElementById('createUserBtn');
     const closeBtn = document.getElementById('closeModalBtn');
     const cancelBtn = document.getElementById('cancelModalBtn');
@@ -211,15 +213,19 @@
 
     openBtn.addEventListener('click', () => {
         modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        setTimeout(() => {
+            drawer.classList.remove('translate-x-full');
+        }, 10);
         if (!passwordInput.value) {
             passwordInput.value = generatePassword();
         }
     });
 
     const closeModal = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
     };
 
     closeBtn.addEventListener('click', closeModal);
