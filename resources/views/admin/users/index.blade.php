@@ -91,9 +91,9 @@
                 <button type="button" id="createUserBtn" class="btn-ucc w-full text-center">
                     <x-icon name="plus" class="h-4 w-4"/> Create User
                 </button>
-                <a href="{{ route('bulk-import.index') }}" class="btn-ucc-outline w-full text-center">
+                <button type="button" id="bulkImportBtn" class="btn-ucc-outline w-full text-center">
                     <x-icon name="upload" class="h-4 w-4"/> Bulk Import
-                </a>
+                </button>
             </div>
         </x-ui.section>
     </div>
@@ -193,6 +193,61 @@
 </div>
 </div>
 
+{{-- Bulk Import Drawer --}}
+<div id="bulkImportModal" class="fixed inset-0 z-50 hidden bg-black/50">
+    <div class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl overflow-y-auto transform transition-transform duration-300 ease-out translate-x-full" id="importDrawerPanel">
+        <div class="sticky top-0 bg-white flex items-center justify-between gap-4 border-b border-slate-200 p-6">
+            <h2 class="text-xl font-bold text-ucc-navy">Bulk Import</h2>
+            <button type="button" id="closeImportBtn" class="rounded-lg p-1.5 hover:bg-slate-100">
+                <x-icon name="x" class="h-6 w-6"/>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('bulk-import.preview') }}" enctype="multipart/form-data" class="space-y-4 p-6">
+            @csrf
+
+            <div>
+                <label class="label-ucc">Import Type</label>
+                <div class="mt-2 flex gap-2">
+                    <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 p-3 transition hover:border-ucc-navy hover:bg-slate-50">
+                        <input type="radio" name="type" value="voters" class="h-4 w-4" checked>
+                        <span class="font-medium text-ucc-navy">Voters</span>
+                    </label>
+                    <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 p-3 transition hover:border-ucc-navy hover:bg-slate-50">
+                        <input type="radio" name="type" value="users" class="h-4 w-4">
+                        <span class="font-medium text-ucc-navy">Users</span>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label class="label-ucc" for="bulkFile">Select File (CSV or Excel)</label>
+                <input id="bulkFile" type="file" name="file" accept=".csv,.txt,.xlsx" required class="input-ucc">
+            </div>
+
+            <div id="bulkRoleField" class="hidden">
+                <label class="label-ucc" for="bulkRole">Default Role</label>
+                <select id="bulkRole" name="default_role" class="input-ucc">
+                    <option value="voter" selected>Voter</option>
+                    @foreach ($roles as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <input type="checkbox" name="update_existing" value="1" class="h-4 w-4">
+                <span class="font-medium text-ucc-navy">Update existing records</span>
+            </label>
+
+            <div class="flex gap-2 pt-2">
+                <button type="submit" class="btn-ucc flex-1"><x-icon name="upload" class="h-4 w-4"/> Preview</button>
+                <button type="button" id="cancelImportBtn" class="btn-ucc-outline flex-1">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -247,5 +302,41 @@
         passwordInput.value = generatePassword();
     }
     roleSelect?.dispatchEvent(new Event('change'));
+
+    // Bulk import drawer
+    const bulkModal = document.getElementById('bulkImportModal');
+    const importDrawer = document.getElementById('importDrawerPanel');
+    const bulkOpenBtn = document.getElementById('bulkImportBtn');
+    const bulkCloseBtn = document.getElementById('closeImportBtn');
+    const bulkCancelBtn = document.getElementById('cancelImportBtn');
+    const bulkTypeRadios = document.querySelectorAll('input[name="type"]');
+    const bulkRoleField = document.getElementById('bulkRoleField');
+
+    bulkOpenBtn.addEventListener('click', () => {
+        bulkModal.classList.remove('hidden');
+        setTimeout(() => {
+            importDrawer.classList.remove('translate-x-full');
+        }, 10);
+    });
+
+    const closeBulkModal = () => {
+        importDrawer.classList.add('translate-x-full');
+        setTimeout(() => {
+            bulkModal.classList.add('hidden');
+        }, 300);
+    };
+
+    bulkCloseBtn.addEventListener('click', closeBulkModal);
+    bulkCancelBtn.addEventListener('click', closeBulkModal);
+
+    bulkModal.addEventListener('click', (e) => {
+        if (e.target === bulkModal) closeBulkModal();
+    });
+
+    bulkTypeRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            bulkRoleField.classList.toggle('hidden', document.querySelector('input[name="type"]:checked').value !== 'users');
+        });
+    });
 </script>
 @endpush
