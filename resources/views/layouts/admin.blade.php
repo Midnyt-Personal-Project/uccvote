@@ -30,6 +30,7 @@
         ],
         'System' => [
             ['Staff accounts', '/manage-members', 'users', ['admin']],
+            ['Users & Bulk Import', 'users.index', 'people', ['admin']],
             ['Settings', '/advance-settings', 'cog', ['admin', 'moderator']],
             ['Network access', '/ipblocker', 'globe', ['admin']],
             ['Activity log', '/details', 'clock', ['admin']],
@@ -74,7 +75,7 @@
                     <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-white/50">{{ $section }}</p>
                     <ul class="space-y-1">
                         @foreach ($visible as [$label, $routeName, $icon])
-                            @php $active = request()->routeIs($routeName) || (request()->routeIs('elections.*') && $routeName === 'elections.index' && ! request()->routeIs('elections.live')) || ($routeName === 'contests.admin.index' && request()->routeIs('contests.admin.*')); @endphp
+                            @php $active = request()->routeIs($routeName) || (request()->routeIs('elections.*') && $routeName === 'elections.index' && ! request()->routeIs('elections.live')) || ($routeName === 'contests.admin.index' && request()->routeIs('contests.admin.*')) || ($routeName === 'voters.upload' && request()->routeIs('voters.upload*')); @endphp
                             <li>
                                 <a href="{{ route($routeName) }}"
                                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ $active ? 'bg-white text-ucc-navy shadow' : 'text-white/85 hover:bg-white/10 hover:text-white' }}">
