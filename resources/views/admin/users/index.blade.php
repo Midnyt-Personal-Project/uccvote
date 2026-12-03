@@ -226,6 +226,21 @@
             </div>
 
             <div id="previewSection" class="hidden">
+                <div id="successMessage" class="hidden mb-4 rounded-lg bg-green-50 border border-green-200 p-4">
+                    <p class="font-semibold text-green-700">✓ Import completed successfully!</p>
+                    <p id="successDetails" class="text-sm text-green-600 mt-1"></p>
+                </div>
+
+                <div id="errorMessage" class="hidden mb-4 rounded-lg bg-red-50 border border-red-200 p-4">
+                    <p class="font-semibold text-red-700">✗ Import failed</p>
+                    <p id="errorDetails" class="text-sm text-red-600 mt-1"></p>
+                </div>
+
+                <div id="warningMessage" class="hidden mb-4 rounded-lg bg-amber-50 border border-amber-200 p-4">
+                    <p class="font-semibold text-amber-700">⚠ Some rows will be rejected</p>
+                    <p class="text-sm text-amber-600 mt-1">Review errors below before confirming</p>
+                </div>
+
                 <div class="space-y-2 pb-4 border-b border-slate-200">
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div class="rounded bg-green-50 p-2"><span class="font-semibold text-green-700" id="countCreate">0</span> <span class="text-green-600">New</span></div>
@@ -239,10 +254,12 @@
                     <!-- Preview table will be inserted here -->
                 </div>
 
-                <div class="flex gap-2 pt-4">
+                <div class="flex gap-2 pt-4" id="previewActions">
                     <button type="button" id="confirmBtn" class="btn-ucc flex-1"><x-icon name="check" class="h-4 w-4"/> Confirm Import</button>
                     <button type="button" id="backBtn" class="btn-ucc-outline flex-1">Back</button>
                 </div>
+
+                <button type="button" id="closeSuccessBtn" class="hidden w-full mt-4 btn-ucc">Close</button>
             </div>
         </form>
     </div>
@@ -366,24 +383,42 @@
                 }
             });
 
+            if (!response.ok) {
+                const html = await response.text();
+                const errorMatch = html.match(/<span class="text-sm text-red-600">(.*?)<\/span>/);
+                const errorMsg = errorMatch ? errorMatch[1] : 'Failed to load preview';
+                document.getElementById('errorDetails').textContent = errorMsg;
+                document.getElementById('errorMessage').classList.remove('hidden');
+                uploadSection.classList.add('hidden');
+                previewSection.classList.remove('hidden');
+                return;
+            }
+
             const html = await response.text();
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
 
             // Extract counts from the preview page
-            const countCreate = doc.querySelector('[id="countCreate"]')?.textContent || '0';
-            const countUpdate = doc.querySelector('[id="countUpdate"]')?.textContent || '0';
-            const countSkip = doc.querySelector('[id="countSkip"]')?.textContent || '0';
-            const countError = doc.querySelector('[id="countError"]')?.textContent || '0';
+            const countCreate = parseInt(doc.querySelector('[id="countCreate"]')?.textContent || '0');
+            const countUpdate = parseInt(doc.querySelector('[id="countUpdate"]')?.textContent || '0');
+            const countSkip = parseInt(doc.querySelector('[id="countSkip"]')?.textContent || '0');
+            const countError = parseInt(doc.querySelector('[id="countError"]')?.textContent || '0');
 
             document.getElementById('countCreate').textContent = countCreate;
             document.getElementById('countUpdate').textContent = countUpdate;
             document.getElementById('countSkip').textContent = countSkip;
             document.getElementById('countError').textContent = countError;
 
+            // Show warning if there are errors
+            if (countError > 0) {
+                document.getElementById('warningMessage').classList.remove('hidden');
+            } else {
+                document.getElementById('warningMessage').classList.add('hidden');
+            }
+
             // Build preview table
             const rows = doc.querySelectorAll('.searchable');
-            const tableHtml = `<table class="w-full text-xs"><thead class="bg-slate-50"><tr><th class="px-2 py-2 text-left">Name/ID</th><th class="px-2 py-2 text-left">Result</th></tr></thead><tbody class="divide-y divide-slate-100">${Array.from(rows).map(row => {
+            const tableHtml = `<table class="w-full text-xs"><thead class="bg-slate-50 sticky top-0"><tr><th class="px-2 py-2 text-left">Name/ID</th><th class="px-2 py-2 text-left">Result</th></tr></thead><tbody class="divide-y divide-slate-100">${Array.from(rows).map(row => {
                 const cells = row.querySelectorAll('td');
                 const name = cells[1]?.textContent || '';
                 const result = cells[4]?.textContent || '';
@@ -391,11 +426,15 @@
             }).join('')}</tbody></table>`;
 
             document.getElementById('previewTableContainer').innerHTML = tableHtml;
+            document.getElementById('errorMessage').classList.add('hidden');
 
             uploadSection.classList.add('hidden');
             previewSection.classList.remove('hidden');
         } catch (error) {
-            alert('Error loading preview: ' + error.message);
+            document.getElementById('errorDetails').textContent = 'Network error: ' + error.message;
+            document.getElementById('errorMessage').classList.remove('hidden');
+            uploadSection.classList.add('hidden');
+            previewSection.classList.remove('hidden');
         } finally {
             previewBtn.disabled = false;
             previewBtn.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg> Preview';
@@ -405,7 +444,7 @@
     confirmBtn.addEventListener('click', async (e) => {
         e.preventDefault();
         confirmBtn.disabled = true;
-        confirmBtn.textContent = 'Confirming...';
+        confirmBtn.textContent = 'Importing...';
 
         try {
             const response = await fetch('{{ route("bulk-import.store") }}', {
@@ -416,14 +455,35 @@
                 }
             });
 
-            if (response.ok) {
-                closeBulkModal();
-                window.location.href = '{{ route("users.index") }}';
+            const redirectUrl = response.url || '{{ route("users.index") }}';
+
+            // Check if redirect happened
+            if (response.redirected || response.status === 200 || response.status === 302) {
+                const countCreate = parseInt(document.getElementById('countCreate').textContent);
+                const countUpdate = parseInt(document.getElementById('countUpdate').textContent);
+                const countError = parseInt(document.getElementById('countError').textContent);
+
+                let summary = '';
+                if (countCreate > 0) summary += `${countCreate} new voter${countCreate !== 1 ? 's' : ''}`;
+                if (countUpdate > 0) summary += (summary ? ', ' : '') + `${countUpdate} updated`;
+                if (countError > 0) summary += (summary ? ', ' : '') + `${countError} rejected`;
+
+                document.getElementById('successDetails').textContent = summary ? 'Upload complete: ' + summary + '.' : 'Upload complete!';
+                document.getElementById('successMessage').classList.remove('hidden');
+                document.getElementById('previewActions').classList.add('hidden');
+                document.getElementById('closeSuccessBtn').classList.remove('hidden');
+
+                document.getElementById('closeSuccessBtn').onclick = () => {
+                    closeBulkModal();
+                    window.location.href = redirectUrl;
+                };
             } else {
-                alert('Error confirming import');
+                document.getElementById('errorDetails').textContent = 'Import request failed';
+                document.getElementById('errorMessage').classList.remove('hidden');
             }
         } catch (error) {
-            alert('Error: ' + error.message);
+            document.getElementById('errorDetails').textContent = 'Error: ' + error.message;
+            document.getElementById('errorMessage').classList.remove('hidden');
         } finally {
             confirmBtn.disabled = false;
             confirmBtn.textContent = 'Confirm Import';
