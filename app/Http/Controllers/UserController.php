@@ -60,26 +60,40 @@ class UserController extends Controller
 
     public function index()
     {
+        $query = User::query();
+
+        // Filter by search term
+        if ($q = request('q')) {
+            $query->where(function ($q) use ($q) {
+                $q->whereRaw("CONCAT(firstName, ' ', lastName) LIKE ?", ["%$q%"])
+                  ->orWhere('school_id', 'like', "%$q%")
+                  ->orWhere('email', 'like', "%$q%");
+            });
+        }
+
+        // Filter by role
+        if ($role = request('role')) {
+            $query->where('role', $role);
+        }
+
         $stats = [
             'total_users' => User::count(),
             'total_voters' => User::where('role', 'voter')->count(),
             'total_staff' => User::whereIn('role', ['admin', 'moderator', 'super_moderator', 'verification_officer'])->count(),
-            'verified_voters' => User::where('role', 'voter')->whereNotNull('action')->where('action', 'verified')->count(),
-            'unverified_voters' => User::where('role', 'voter')->where(function ($q) {
-                $q->whereNull('action')->orWhere('action', 'unverified');
-            })->count(),
-            'admins' => User::where('role', 'admin')->count(),
-            'moderators' => User::where('role', 'moderator')->count(),
             'verification_officers' => User::where('role', 'verification_officer')->count(),
         ];
 
-        $users = User::latest('id')->paginate(50);
+        $users = $query->latest('id')->paginate(50);
 
         return view('admin.users.index', [
             'users' => $users,
             'stats' => $stats,
             'roles' => self::ROLES,
             'halls' => Halls::options(),
+            'filters' => [
+                'q' => request('q'),
+                'role' => request('role'),
+            ],
         ]);
     }
 }

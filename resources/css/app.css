@@ -103,4 +103,12 @@
         content: '';
         @apply absolute inset-0 animate-ping rounded-full bg-green-400;
     }
+
+    .tab-btn {
+        @apply cursor-pointer transition-colors;
+    }
+
+    .tab-content {
+        @apply transition-opacity;
+    }
 }
