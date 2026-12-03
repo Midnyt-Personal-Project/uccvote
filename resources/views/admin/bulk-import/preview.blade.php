@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Preview Import')
-@section('eyebrow', 'Data')
+@section('title', 'Import Voters - Preview')
+@section('eyebrow', 'System')
 
 @php
     $statuses = [

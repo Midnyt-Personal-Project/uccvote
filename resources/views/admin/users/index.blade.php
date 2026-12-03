@@ -206,33 +206,11 @@
         <form method="POST" action="{{ route('bulk-import.preview') }}" enctype="multipart/form-data" class="space-y-4 p-6">
             @csrf
 
-            <div>
-                <label class="label-ucc">Import Type</label>
-                <div class="mt-2 flex gap-2">
-                    <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 p-3 transition hover:border-ucc-navy hover:bg-slate-50">
-                        <input type="radio" name="type" value="voters" class="h-4 w-4" checked>
-                        <span class="font-medium text-ucc-navy">Voters</span>
-                    </label>
-                    <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-slate-200 p-3 transition hover:border-ucc-navy hover:bg-slate-50">
-                        <input type="radio" name="type" value="users" class="h-4 w-4">
-                        <span class="font-medium text-ucc-navy">Users</span>
-                    </label>
-                </div>
-            </div>
+            <input type="hidden" name="type" value="voters">
 
             <div>
                 <label class="label-ucc" for="bulkFile">Select File (CSV or Excel)</label>
                 <input id="bulkFile" type="file" name="file" accept=".csv,.txt,.xlsx" required class="input-ucc">
-            </div>
-
-            <div id="bulkRoleField" class="hidden">
-                <label class="label-ucc" for="bulkRole">Default Role</label>
-                <select id="bulkRole" name="default_role" class="input-ucc">
-                    <option value="voter" selected>Voter</option>
-                    @foreach ($roles as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
             </div>
 
             <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -331,12 +309,6 @@
 
     bulkModal.addEventListener('click', (e) => {
         if (e.target === bulkModal) closeBulkModal();
-    });
-
-    bulkTypeRadios.forEach(radio => {
-        radio.addEventListener('change', () => {
-            bulkRoleField.classList.toggle('hidden', document.querySelector('input[name="type"]:checked').value !== 'users');
-        });
     });
 </script>
 @endpush
