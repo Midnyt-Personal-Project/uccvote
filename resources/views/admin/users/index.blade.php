@@ -88,9 +88,9 @@
     <div class="space-y-6">
         <x-ui.section title="Add Users" description="Create individual users or bulk import from file.">
             <div class="grid gap-2">
-                <a href="{{ route('users.create') }}" class="btn-ucc w-full text-center">
+                <button type="button" id="createUserBtn" class="btn-ucc w-full text-center">
                     <x-icon name="plus" class="h-4 w-4"/> Create User
-                </a>
+                </button>
                 <a href="{{ route('bulk-import.index') }}" class="btn-ucc-outline w-full text-center">
                     <x-icon name="upload" class="h-4 w-4"/> Bulk Import
                 </a>
@@ -98,4 +98,148 @@
         </x-ui.section>
     </div>
 </div>
+
+{{-- Create User Modal --}}
+<div id="createUserModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="card-ucc w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 p-6">
+            <h2 class="text-xl font-bold text-ucc-navy">Create user</h2>
+            <button type="button" id="closeModalBtn" class="rounded-lg p-1.5 hover:bg-slate-100">
+                <x-icon name="x" class="h-6 w-6"/>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('users.store') }}" class="space-y-4 p-6" id="createUserForm">
+            @csrf
+
+            <div>
+                <label class="label-ucc" for="firstName">First Name *</label>
+                <input id="firstName" name="firstName" value="{{ old('firstName') }}" required class="input-ucc">
+                @error('firstName')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="lastName">Last Name *</label>
+                <input id="lastName" name="lastName" value="{{ old('lastName') }}" required class="input-ucc">
+                @error('lastName')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="school_id">School ID *</label>
+                <input id="school_id" type="text" name="school_id" value="{{ old('school_id') }}" required class="input-ucc uppercase">
+                @error('school_id')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}" class="input-ucc">
+                @error('email')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="phone">Phone</label>
+                <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" class="input-ucc">
+                @error('phone')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="role">Role *</label>
+                <select id="role" name="role" required class="input-ucc">
+                    <option value="">Select role</option>
+                    @foreach ($roles as $value => $label)
+                        <option value="{{ $value }}" @selected(old('role') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('role')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div>
+                <label class="label-ucc" for="gender">Gender</label>
+                <select id="gender" name="gender" class="input-ucc">
+                    <option value="">Select</option>
+                    <option value="male" @selected(old('gender') === 'male')>Male</option>
+                    <option value="female" @selected(old('gender') === 'female')>Female</option>
+                </select>
+            </div>
+
+            <div id="hallField" class="hidden">
+                <label class="label-ucc" for="hall">Hall</label>
+                <select id="hall" name="hall" class="input-ucc">
+                    <option value="">—</option>
+                    @foreach ($halls as $code => $name)
+                        <option value="{{ $code }}" @selected(old('hall') === $code)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="label-ucc text-sm">evotepassword *</label>
+                <div class="flex gap-2">
+                    <input id="evotepassword" type="text" name="evotepassword" value="{{ old('evotepassword') }}" required readonly class="input-ucc bg-slate-100 flex-1 font-mono text-lg tracking-widest">
+                    <button type="button" id="generateBtn" class="btn-ucc-outline flex-none px-3" title="Generate new password">
+                        <x-icon name="refresh" class="h-4 w-4"/>
+                    </button>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">Auto-generated 8-digit number, hashed on submit.</p>
+                @error('evotepassword')<span class="text-sm text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="submit" class="btn-ucc flex-1"><x-icon name="plus" class="h-4 w-4"/> Create user</button>
+                <button type="button" id="cancelModalBtn" class="btn-ucc-outline flex-1">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection
+
+@push('scripts')
+<script>
+    function generatePassword() {
+        return String(Math.floor(Math.random() * 100000000)).padStart(8, '0');
+    }
+
+    const modal = document.getElementById('createUserModal');
+    const openBtn = document.getElementById('createUserBtn');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const cancelBtn = document.getElementById('cancelModalBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const passwordInput = document.getElementById('evotepassword');
+    const roleSelect = document.getElementById('role');
+    const hallField = document.getElementById('hallField');
+
+    openBtn.addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (!passwordInput.value) {
+            passwordInput.value = generatePassword();
+        }
+    });
+
+    const closeModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    generateBtn.addEventListener('click', () => {
+        passwordInput.value = generatePassword();
+    });
+
+    roleSelect.addEventListener('change', () => {
+        hallField.classList.toggle('hidden', roleSelect.value !== 'verification_officer');
+    });
+
+    if (!passwordInput.value) {
+        passwordInput.value = generatePassword();
+    }
+    roleSelect?.dispatchEvent(new Event('change'));
+</script>
+@endpush
