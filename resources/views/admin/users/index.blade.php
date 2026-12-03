@@ -241,7 +241,7 @@
                     <p class="text-sm text-amber-600 mt-1">Review errors below before confirming</p>
                 </div>
 
-                <div class="space-y-2 pb-4 border-b border-slate-200">
+                <div id="statsSection" class="hidden space-y-2 pb-4 border-b border-slate-200">
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div class="rounded bg-green-50 p-2"><span class="font-semibold text-green-700" id="countCreate">0</span> <span class="text-green-600">New</span></div>
                         <div class="rounded bg-blue-50 p-2"><span class="font-semibold text-blue-700" id="countUpdate">0</span> <span class="text-blue-600">Updates</span></div>
@@ -351,6 +351,12 @@
     const resetBulkForm = () => {
         uploadSection.classList.remove('hidden');
         previewSection.classList.add('hidden');
+        document.getElementById('statsSection').classList.add('hidden');
+        document.getElementById('errorMessage').classList.add('hidden');
+        document.getElementById('warningMessage').classList.add('hidden');
+        document.getElementById('successMessage').classList.add('hidden');
+        document.getElementById('previewActions').classList.remove('hidden');
+        document.getElementById('closeSuccessBtn').classList.add('hidden');
         bulkForm.reset();
     };
 
@@ -385,10 +391,18 @@
 
             if (!response.ok) {
                 const html = await response.text();
-                const errorMatch = html.match(/<span class="text-sm text-red-600">(.*?)<\/span>/);
-                const errorMsg = errorMatch ? errorMatch[1] : 'Failed to load preview';
+                // Extract all error messages from the response
+                const errors = [];
+                const errorRegex = /<span class="text-sm text-red-600">(.*?)<\/span>/g;
+                let match;
+                while ((match = errorRegex.exec(html)) !== null) {
+                    errors.push(match[1]);
+                }
+
+                const errorMsg = errors.length > 0 ? errors.join(' ') : 'Invalid file or missing required columns (School ID, First Name, Last Name required)';
                 document.getElementById('errorDetails').textContent = errorMsg;
                 document.getElementById('errorMessage').classList.remove('hidden');
+                document.getElementById('statsSection').classList.add('hidden');
                 uploadSection.classList.add('hidden');
                 previewSection.classList.remove('hidden');
                 return;
@@ -408,6 +422,9 @@
             document.getElementById('countUpdate').textContent = countUpdate;
             document.getElementById('countSkip').textContent = countSkip;
             document.getElementById('countError').textContent = countError;
+
+            // Show stats now that preview loaded successfully
+            document.getElementById('statsSection').classList.remove('hidden');
 
             // Show warning if there are errors
             if (countError > 0) {
@@ -431,8 +448,9 @@
             uploadSection.classList.add('hidden');
             previewSection.classList.remove('hidden');
         } catch (error) {
-            document.getElementById('errorDetails').textContent = 'Network error: ' + error.message;
+            document.getElementById('errorDetails').textContent = 'Error loading preview: ' + (error.message || 'Unknown error. Please check your file and try again.');
             document.getElementById('errorMessage').classList.remove('hidden');
+            document.getElementById('statsSection').classList.add('hidden');
             uploadSection.classList.add('hidden');
             previewSection.classList.remove('hidden');
         } finally {
