@@ -63,11 +63,11 @@ class UserController extends Controller
         $query = User::query();
 
         // Filter by search term
-        if ($q = request('q')) {
-            $query->where(function ($q) use ($q) {
-                $q->whereRaw("CONCAT(firstName, ' ', lastName) LIKE ?", ["%$q%"])
-                  ->orWhere('school_id', 'like', "%$q%")
-                  ->orWhere('email', 'like', "%$q%");
+        if ($searchTerm = request('q')) {
+            $query->where(function ($q) use ($searchTerm) {
+                $q->whereRaw("CONCAT(firstName, ' ', lastName) LIKE ?", ["%$searchTerm%"])
+                  ->orWhere('school_id', 'like', "%$searchTerm%")
+                  ->orWhere('email', 'like', "%$searchTerm%");
             });
         }
 
