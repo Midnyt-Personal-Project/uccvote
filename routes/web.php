@@ -191,9 +191,14 @@ Route::middleware(['restrict.ip'])->group(function () use ($observers, $verifier
             Route::post('/voters/credentials/send', [VoterExportController::class, 'send'])->name('voters.credentials.send');
             Route::redirect('/automatic-verification', '/voters/credentials');
 
-            // Bulk import (AJAX only - no page routes)
+            // Bulk import (voters & users unified)
+            Route::get('/bulk-import', [BulkImportController::class, 'index'])->name('bulk-import.index');
             Route::post('/bulk-import/preview', [BulkImportController::class, 'preview'])->name('bulk-import.preview');
             Route::post('/bulk-import/confirm', [BulkImportController::class, 'store'])->name('bulk-import.store');
+            // Redirect old voter upload URLs to bulk import
+            Route::redirect('/voters/upload', '/bulk-import');
+            Route::post('/voters/upload', function () { return redirect('/bulk-import'); });
+            Route::post('/voters/upload/confirm', function () { return redirect('/bulk-import'); });
             Route::get('/database', [DatabaseController::class, 'index'])->name('database');
             Route::post('/fetch-student-data', [DatabaseController::class, 'fetchStudents'])->name('fetchStudents');
             Route::post('/fetch-staff-data', [DatabaseController::class, 'fetchStaff'])->name('fetchStaff');
