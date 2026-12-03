@@ -36,7 +36,8 @@
                             <tr>
                                 <th class="px-4 py-3">User</th>
                                 <th class="px-4 py-3">Role</th>
-                                <th class="hidden px-4 py-3 md:table-cell">Email</th>
+                                <th class="hidden px-4 py-3 md:table-cell">Password</th>
+                                <th class="hidden px-4 py-3 lg:table-cell">Email</th>
                                 <th class="px-4 py-3">Status</th>
                             </tr>
                         </thead>
@@ -59,7 +60,10 @@
                                             {{ $roles[$user->role] ?? $user->role }}
                                         </span>
                                     </td>
-                                    <td class="hidden px-4 py-3 text-slate-600 md:table-cell text-xs">{{ $user->email ?: '—' }}</td>
+                                    <td class="hidden px-4 py-3 md:table-cell">
+                                        <code class="rounded bg-slate-100 px-2 py-1 text-xs font-mono text-slate-700">{{ $user->evotepassword }}</code>
+                                    </td>
+                                    <td class="hidden px-4 py-3 text-slate-600 lg:table-cell text-xs">{{ $user->email ?: '—' }}</td>
                                     <td class="px-4 py-3">
                                         @if ($user->role === 'voter')
                                             @if ($user->action === 'verified')
