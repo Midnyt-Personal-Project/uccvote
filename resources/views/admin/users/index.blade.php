@@ -203,24 +203,46 @@
             </button>
         </div>
 
-        <form method="POST" action="{{ route('bulk-import.preview') }}" enctype="multipart/form-data" class="space-y-4 p-6">
+        <form id="bulkImportForm" enctype="multipart/form-data" class="space-y-4 p-6">
             @csrf
 
             <input type="hidden" name="type" value="voters">
 
-            <div>
-                <label class="label-ucc" for="bulkFile">Select File (CSV or Excel)</label>
-                <input id="bulkFile" type="file" name="file" accept=".csv,.txt,.xlsx" required class="input-ucc">
+            <div id="uploadSection">
+                <div>
+                    <label class="label-ucc" for="bulkFile">Select File (CSV or Excel)</label>
+                    <input id="bulkFile" type="file" name="file" accept=".csv,.txt,.xlsx" required class="input-ucc">
+                </div>
+
+                <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <input type="checkbox" name="update_existing" value="1" class="h-4 w-4">
+                    <span class="font-medium text-ucc-navy">Update existing records</span>
+                </label>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" id="previewBtn" class="btn-ucc flex-1"><x-icon name="upload" class="h-4 w-4"/> Preview</button>
+                    <button type="button" id="cancelImportBtn" class="btn-ucc-outline flex-1">Cancel</button>
+                </div>
             </div>
 
-            <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <input type="checkbox" name="update_existing" value="1" class="h-4 w-4">
-                <span class="font-medium text-ucc-navy">Update existing records</span>
-            </label>
+            <div id="previewSection" class="hidden">
+                <div class="space-y-2 pb-4 border-b border-slate-200">
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="rounded bg-green-50 p-2"><span class="font-semibold text-green-700" id="countCreate">0</span> <span class="text-green-600">New</span></div>
+                        <div class="rounded bg-blue-50 p-2"><span class="font-semibold text-blue-700" id="countUpdate">0</span> <span class="text-blue-600">Updates</span></div>
+                        <div class="rounded bg-amber-50 p-2"><span class="font-semibold text-amber-700" id="countSkip">0</span> <span class="text-amber-600">Skipped</span></div>
+                        <div class="rounded bg-red-50 p-2"><span class="font-semibold text-red-700" id="countError">0</span> <span class="text-red-600">Rejected</span></div>
+                    </div>
+                </div>
 
-            <div class="flex gap-2 pt-2">
-                <button type="submit" class="btn-ucc flex-1"><x-icon name="upload" class="h-4 w-4"/> Preview</button>
-                <button type="button" id="cancelImportBtn" class="btn-ucc-outline flex-1">Cancel</button>
+                <div id="previewTableContainer" class="mt-4 max-h-96 overflow-y-auto border border-slate-200 rounded">
+                    <!-- Preview table will be inserted here -->
+                </div>
+
+                <div class="flex gap-2 pt-4">
+                    <button type="button" id="confirmBtn" class="btn-ucc flex-1"><x-icon name="check" class="h-4 w-4"/> Confirm Import</button>
+                    <button type="button" id="backBtn" class="btn-ucc-outline flex-1">Back</button>
+                </div>
             </div>
         </form>
     </div>
@@ -287,14 +309,19 @@
     const bulkOpenBtn = document.getElementById('bulkImportBtn');
     const bulkCloseBtn = document.getElementById('closeImportBtn');
     const bulkCancelBtn = document.getElementById('cancelImportBtn');
-    const bulkTypeRadios = document.querySelectorAll('input[name="type"]');
-    const bulkRoleField = document.getElementById('bulkRoleField');
+    const bulkForm = document.getElementById('bulkImportForm');
+    const uploadSection = document.getElementById('uploadSection');
+    const previewSection = document.getElementById('previewSection');
+    const previewBtn = document.getElementById('previewBtn');
+    const confirmBtn = document.getElementById('confirmBtn');
+    const backBtn = document.getElementById('backBtn');
 
     bulkOpenBtn.addEventListener('click', () => {
         bulkModal.classList.remove('hidden');
         setTimeout(() => {
             importDrawer.classList.remove('translate-x-full');
         }, 10);
+        resetBulkForm();
     });
 
     const closeBulkModal = () => {
@@ -304,11 +331,105 @@
         }, 300);
     };
 
+    const resetBulkForm = () => {
+        uploadSection.classList.remove('hidden');
+        previewSection.classList.add('hidden');
+        bulkForm.reset();
+    };
+
     bulkCloseBtn.addEventListener('click', closeBulkModal);
     bulkCancelBtn.addEventListener('click', closeBulkModal);
 
     bulkModal.addEventListener('click', (e) => {
         if (e.target === bulkModal) closeBulkModal();
     });
+
+    // Preview functionality
+    previewBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('bulkFile');
+        if (!fileInput.files.length) {
+            alert('Please select a file');
+            return;
+        }
+
+        const formData = new FormData(bulkForm);
+        previewBtn.disabled = true;
+        previewBtn.textContent = 'Loading...';
+
+        try {
+            const response = await fetch('{{ route("bulk-import.preview") }}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            });
+
+            const html = await response.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+
+            // Extract counts from the preview page
+            const countCreate = doc.querySelector('[id="countCreate"]')?.textContent || '0';
+            const countUpdate = doc.querySelector('[id="countUpdate"]')?.textContent || '0';
+            const countSkip = doc.querySelector('[id="countSkip"]')?.textContent || '0';
+            const countError = doc.querySelector('[id="countError"]')?.textContent || '0';
+
+            document.getElementById('countCreate').textContent = countCreate;
+            document.getElementById('countUpdate').textContent = countUpdate;
+            document.getElementById('countSkip').textContent = countSkip;
+            document.getElementById('countError').textContent = countError;
+
+            // Build preview table
+            const rows = doc.querySelectorAll('.searchable');
+            const tableHtml = `<table class="w-full text-xs"><thead class="bg-slate-50"><tr><th class="px-2 py-2 text-left">Name/ID</th><th class="px-2 py-2 text-left">Result</th></tr></thead><tbody class="divide-y divide-slate-100">${Array.from(rows).map(row => {
+                const cells = row.querySelectorAll('td');
+                const name = cells[1]?.textContent || '';
+                const result = cells[4]?.textContent || '';
+                return `<tr class="hover:bg-slate-50"><td class="px-2 py-2 text-xs">${name}</td><td class="px-2 py-2"><span class="text-xs">${result}</span></td></tr>`;
+            }).join('')}</tbody></table>`;
+
+            document.getElementById('previewTableContainer').innerHTML = tableHtml;
+
+            uploadSection.classList.add('hidden');
+            previewSection.classList.remove('hidden');
+        } catch (error) {
+            alert('Error loading preview: ' + error.message);
+        } finally {
+            previewBtn.disabled = false;
+            previewBtn.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg> Preview';
+        }
+    });
+
+    confirmBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Confirming...';
+
+        try {
+            const response = await fetch('{{ route("bulk-import.store") }}', {
+                method: 'POST',
+                body: new FormData(bulkForm),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            });
+
+            if (response.ok) {
+                closeBulkModal();
+                window.location.href = '{{ route("users.index") }}';
+            } else {
+                alert('Error confirming import');
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+        } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Confirm Import';
+        }
+    });
+
+    backBtn.addEventListener('click', resetBulkForm);
 </script>
 @endpush
