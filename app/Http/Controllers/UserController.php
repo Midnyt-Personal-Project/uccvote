@@ -28,10 +28,10 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'school_id' => 'required|string|max:50|unique:users',
+            'school_id' => ['required', 'string', 'max:50', Rule::unique('users', 'school_id')],
             'firstName' => 'required|string|max:80',
             'lastName' => 'required|string|max:80',
-            'email' => 'nullable|email|max:255|unique:users',
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone' => 'nullable|string|max:20',
             'role' => ['required', Rule::in(array_keys(self::ROLES))],
             'hall' => 'nullable|required_if:role,verification_officer|string|max:50',
