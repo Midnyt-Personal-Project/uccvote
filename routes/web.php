@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\{Artisan, Route, Schedule, Storage};
 
 use App\Models\documents;
-use App\Http\Controllers\{ActivityController, ContestAdminController, ContestController, DashboardController, DatabaseController, ElectionController, EmailController, GoogleAuthController, IpAddressController, LoginController, ManageMemberController, NominationController, PollController, PortfoliosController, PublicRoomController, ResultsController, SettingController, StrongroomController, TicketController, UpdateProfileController, VerifyVoters, VoterExportController, VotersController, VotersRegisterController};
+use App\Http\Controllers\{ActivityController, BulkImportController, ContestAdminController, ContestController, DashboardController, DatabaseController, ElectionController, EmailController, GoogleAuthController, IpAddressController, LoginController, ManageMemberController, NominationController, PollController, PortfoliosController, PublicRoomController, ResultsController, SettingController, StrongroomController, TicketController, UpdateProfileController, UserController, VerifyVoters, VoterExportController, VoterImportController, VotersController, VotersRegisterController};
 
 Schedule::command('app:publish-poll')->everyMinute()->withoutOverlapping();
 
@@ -190,6 +190,10 @@ Route::middleware(['restrict.ip'])->group(function () use ($observers, $verifier
             Route::get('/voters/credentials/export', [VoterExportController::class, 'export'])->name('voters.credentials.export');
             Route::post('/voters/credentials/send', [VoterExportController::class, 'send'])->name('voters.credentials.send');
             Route::redirect('/automatic-verification', '/voters/credentials');
+
+            // Bulk import (AJAX only - drawer on users page)
+            Route::post('/bulk-import/preview', [BulkImportController::class, 'preview'])->name('bulk-import.preview');
+            Route::post('/bulk-import/confirm', [BulkImportController::class, 'store'])->name('bulk-import.store');
             Route::get('/database', [DatabaseController::class, 'index'])->name('database');
             Route::post('/fetch-student-data', [DatabaseController::class, 'fetchStudents'])->name('fetchStudents');
             Route::post('/fetch-staff-data', [DatabaseController::class, 'fetchStaff'])->name('fetchStaff');
@@ -222,6 +226,11 @@ Route::middleware(['restrict.ip'])->group(function () use ($observers, $verifier
             Route::put('/staff/{id}', [ManageMemberController::class, 'update'])->name('staff.update');
             Route::post('/staff/{id}/reset-password', [ManageMemberController::class, 'resetPassword'])->name('staff.reset');
             Route::delete('/staff/{id}', [ManageMemberController::class, 'destroy'])->name('staff.destroy');
+
+            // Users (single creation only - bulk import via bulk-import)
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+            Route::post('/users', [UserController::class, 'store'])->name('users.store');
 
             // Activity log
             Route::get('/details', [ActivityController::class, 'index'])->name('/details');
