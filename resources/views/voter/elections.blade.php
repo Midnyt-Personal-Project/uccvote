@@ -35,7 +35,7 @@
 
 @if ($polls->isEmpty())
     <div class="card-ucc p-10 text-center">
-        <img src="{{ asset('images/ucc.png') }}" alt="" class="mx-auto mb-4 h-20 w-20 opacity-80">
+        <img src="{{ asset('images/voting.svg') }}" alt="" class="mx-auto mb-4 h-20 w-20 opacity-80">
         <p class="text-slate-600">Check back when voting opens. This page refreshes automatically.</p>
     </div>
 @else
@@ -46,6 +46,18 @@
                 <div class="relative h-36 bg-ucc-navy">
                     @if ($poll->image)
                         <img src="{{ asset('storage/'.$poll->image) }}" alt="" class="h-full w-full object-cover opacity-70" onerror="this.remove()">
+                    @else
+                        @if ($poll->poll_type === 'UCC GENERAL VOTING')
+                            <img src="{{ asset('images/ucc_general_voting.jpg') }}" alt="" class="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80">
+                        @elseif ($poll->poll_type === 'HALL')
+                            <img src="{{ asset('images/hall.jpg') }}" alt="" class="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80">
+                        @elseif ($poll->poll_type === 'SPECIAL VOTING')
+                            <img src="{{ asset('images/special_voting.jpg') }}" alt="" class="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80">
+                        @elseif ($poll->poll_type === 'DEPARTMENT')
+                            <img src="{{ asset('images/department.jpg') }}" alt="" class="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80">
+                        @else
+                            <img src="{{ asset('images/skip-mask.jpg') }}" alt="" class="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80">
+                        @endif
                     @endif
                     <span class="absolute left-3 top-3 rounded-full bg-ucc-gold px-3 py-1 text-xs font-bold text-ucc-navy">{{ $poll->poll_type }}</span>
                     @if ($done)

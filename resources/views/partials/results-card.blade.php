@@ -8,7 +8,7 @@
         </div>
         <p class="text-sm text-white/80">{{ \Carbon\Carbon::parse($election->start_date)->format('j M Y') }} · {{ number_format($election->voters) }} voters</p>
     </div>
-    <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3 h-">
         @foreach ($byPortfolio as $portfolio => $rows)
             @php $rows = $rows->sortByDesc(fn ($r) => (int) $r->votes); @endphp
             @php $total = max(1, $rows->sum(fn ($r) => (int) $r->votes)); @endphp
