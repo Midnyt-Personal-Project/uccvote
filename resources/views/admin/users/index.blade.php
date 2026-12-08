@@ -455,10 +455,7 @@
                 }
             });
 
-            const redirectUrl = response.url || '{{ route("users.index") }}';
-
-            // Check if redirect happened
-            if (response.redirected || response.status === 200 || response.status === 302) {
+            if (response.ok || response.redirected || response.status === 302) {
                 const countCreate = parseInt(document.getElementById('countCreate').textContent);
                 const countUpdate = parseInt(document.getElementById('countUpdate').textContent);
                 const countError = parseInt(document.getElementById('countError').textContent);
@@ -477,7 +474,13 @@
                     window.location.href = '{{ route("users.index") }}';
                 };
             } else {
-                document.getElementById('errorDetails').textContent = 'Import request failed';
+                let errorMsg = 'Import request failed (HTTP ' + response.status + ')';
+                try {
+                    const html = await response.text();
+                    const errorMatch = html.match(/<span class="text-sm text-red-600">(.*?)<\/span>/);
+                    if (errorMatch) errorMsg = errorMatch[1];
+                } catch (e) {}
+                document.getElementById('errorDetails').textContent = errorMsg;
                 document.getElementById('errorMessage').classList.remove('hidden');
             }
         } catch (error) {

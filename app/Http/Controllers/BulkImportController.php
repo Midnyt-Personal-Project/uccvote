@@ -107,7 +107,7 @@ class BulkImportController extends Controller
         $disk = Storage::disk('local');
 
         if (! $state || ! $disk->exists($state['path'])) {
-            return redirect()->route('bulk-import.index')->with('error', 'File expired. Please upload again.');
+            return redirect()->route('users.index')->with('error', 'File expired. Please upload again.');
         }
 
         $records = $this->rowsToRecords($this->readRows($disk->path($state['path']), $state['ext']), $state['type']);
@@ -161,7 +161,7 @@ class BulkImportController extends Controller
 
         $message = 'Upload complete: '.(implode(', ', $parts) ?: 'nothing imported').'.';
 
-        return redirect()->route('bulk-import.index')->with(
+        return redirect()->route('users.index')->with(
             $counts['errors'] ? 'error' : 'success',
             $message.($counts['errors'] ? ' Fix the rejected rows and try again.' : '')
         );
