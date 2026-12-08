@@ -37,24 +37,24 @@ class BulkImportController extends Controller
         'DOB' => ['dob', 'dateofbirth', 'birthdate'],
     ];
 
-    public function index()
+    public function downloadTemplate(Request $request)
     {
-        $this->discardPendingFile();
+        $type = $request->string('type')->value();
+        if (! in_array($type, self::VALID_TYPES, true)) {
+            $type = 'voters';
+        }
 
-        $stats = [
-            'total_users' => User::count(),
-            'total_voters' => User::where('role', 'voter')->count(),
-            'total_staff' => User::whereIn('role', ['admin', 'moderator', 'super_moderator', 'verification_officer'])->count(),
-            'verified_voters' => User::where('role', 'voter')->where('action', 'verified')->count(),
-            'unverified_voters' => User::where('role', 'voter')->where('action', 'unverified')->count(),
-        ];
+        $headers = $type === 'voters'
+            ? ['School ID', 'First Name', 'Last Name', 'Middle Name', 'Email', 'Phone', 'Gender', 'Hall', 'Programme', 'Type', 'DOB']
+            : ['School ID', 'First Name', 'Last Name', 'Email', 'Phone', 'Role', 'Gender', 'Hall'];
 
-        return view('admin.bulk-import.index', [
-            'stats' => $stats,
-            'roles' => array_combine(self::VALID_ROLES,
-                ['Admin', 'Moderator', 'Super moderator', 'Verification officer', 'Voter']),
-            'halls' => Halls::options(),
-        ]);
+        $filename = $type === 'voters' ? 'voter-template.csv' : 'user-template.csv';
+
+        return response()->streamDownload(function () use ($headers) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, $headers);
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 
     public function preview(Request $request)

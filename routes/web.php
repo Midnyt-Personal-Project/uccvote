@@ -192,6 +192,7 @@ Route::middleware(['restrict.ip'])->group(function () use ($observers, $verifier
             Route::redirect('/automatic-verification', '/voters/credentials');
 
             // Bulk import (AJAX only - drawer on users page)
+            Route::get('/bulk-import/template', [BulkImportController::class, 'downloadTemplate'])->name('bulk-import.template');
             Route::post('/bulk-import/preview', [BulkImportController::class, 'preview'])->name('bulk-import.preview');
             Route::post('/bulk-import/confirm', [BulkImportController::class, 'store'])->name('bulk-import.store');
             Route::get('/database', [DatabaseController::class, 'index'])->name('database');

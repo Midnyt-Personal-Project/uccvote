@@ -214,6 +214,13 @@
                     <input id="bulkFile" type="file" name="file" accept=".csv,.txt,.xlsx" required class="input-ucc">
                 </div>
 
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p class="text-sm text-slate-600 mb-2">Don't have a file yet?</p>
+                    <a href="{{ route('bulk-import.template', ['type' => 'voters']) }}" class="inline-flex items-center gap-2 text-sm font-medium text-ucc-navy hover:text-ucc-navy/80">
+                        <x-icon name="download" class="h-4 w-4"/> Download CSV template
+                    </a>
+                </div>
+
                 <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
                     <input type="checkbox" name="update_existing" value="1" class="h-4 w-4">
                     <span class="font-medium text-ucc-navy">Update existing records</span>
