@@ -8,7 +8,6 @@
 <section class="relative overflow-hidden bg-gradient-to-br from-ucc-navy via-ucc-navy to-ucc-blue text-white">
     <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-2 md:py-20">
         <div>
-            <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ucc-gold">University of Cape Coast · Electoral Commission</span>
             <h1 class="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">Your vote,<br><span class="text-ucc-gold">your voice.</span></h1>
             <p class="mt-4 max-w-md text-lg text-white/85">Secure, simple online voting for students and staff. Verify, log in and vote in every election you’re eligible for, from your phone or laptop.</p>
             <div class="mt-8 flex flex-wrap gap-3">
